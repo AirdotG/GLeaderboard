@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Team Leaderboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gold: '#ffd700',
+                        silver: '#c0c0c0',
+                        bronze: '#cd7f32',
+                        darkblue: '#0f172a',
+                        accent: '#0ea5e9'
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'spin-slow': 'spin 5s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .card-gradient {
+            background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid #334155;
+        }
+        
+        .modal-animation {
+            animation: modalScale 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        @keyframes modalScale {
+            0% { transform: translateY(20px) scale(0.9); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        
+        .rank-badge {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .tv-screen {
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        
+        .tv-reflect {
+            position: absolute;
+            top: 10%;
+            left: 15%;
+            width: 200px;
+            height: 200px;
+            background: linear-gradient(60deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+            border-radius: 50%;
+            transform: rotate(45deg);
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #fef3c7;
+            top: -20px;
+            animation: confettiFall 4s linear forwards;
+        }
+        
+        @keyframes confettiFall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        
+        @keyframes floatProfile {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        
+        .profile-pic {
+            animation: floatProfile 6s ease-in-out infinite;
+        }
+        
+        .money-bill {
+            position: absolute;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32"><path fill="none" stroke="%23fde047" stroke-width="1.5" d="M16 3.2C14 1 11.1 1 8 1 3.6 1 1 4 1 8c0 6.2 15 19 15 19s15-12.8 15-19c0-4-2.6-7-7-7-3.1 0-6 0-8 2.2z"/><circle cx="16" cy="16" r="5" fill="%23fde047" opacity="0.3"/></svg>');
+            background-repeat: no-repeat;
+            width: 32px;
+            height: 32px;
+            animation: floatMoney 8s linear forwards;
+        }
+        
+        @keyframes floatMoney {
+            0% { transform: translate(0,0) scale(1); opacity: 1; }
+            100% { transform: translate(calc(-50vw + var(--x)), calc(-100vh + var(--y))) scale(0.3); opacity: 0; }
+        }
+        
+        .tv-celebration {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .total-earnings-display {
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid #0ea5e9;
+            border-radius: 10px;
+            padding: 10px 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+        }
+        
+        .promotion-item {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .promotion-item:hover {
+            background-color: #334155;
+        }
+        
+        .promotion-item.active {
+            background-color: #0ea5e9;
+            font-weight: bold;
+        }
+        
+        .prize-card {
+            background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            height: 100%;
+        }
+        
+        .tv-top-promotions {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+        
+        .tv-top-promotions .prize-card {
+            flex: 1;
+            text-align: center;
+        }
+        
+        .tv-top-promotions .prize-card.gold {
+            border: 2px solid #ffd700;
+        }
+        
+        .tv-top-promotions .prize-card.silver {
+            border: 2px solid #c0c0c0;
+        }
+        
+        .tv-top-promotions .prize-card.bronze {
+            border: 2px solid #cd7f32;
+        }
+        
+        .tv-leaderboard-container {
+            flex-grow: 1;
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+        
+        .tv-leaderboard-container table {
+            width: 100%;
+        }
+        
+        .tv-leaderboard-container th {
+            padding: 0.5rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #334155;
+            color: #94a3b8;
+        }
+        
+        .tv-leaderboard-container td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #1e293b;
+        }
+        
+        .tv-leaderboard-container tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .tv-leaderboard-container tr:hover {
+            background-color: rgba(30, 41, 59, 0.7);
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+    <!-- Top Navigation -->
+    <nav class="bg-darkblue border-b border-slate-700">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center">
+                    <i class="fas fa-trophy text-gold text-2xl mr-2"></i>
+                    <h1 class="text-xl font-bold">Sales Leaderboard</h1>
+                </div>
+                <div class="flex space-x-3">
+                    <button id="adminBtn" class="px-4 py-2 bg-accent rounded-lg font-medium hover:bg-sky-600 transition">Admin Panel</button>
+                    <button id="tvBtn" class="px-4 py-2 bg-sky-700 rounded-lg font-medium hover:bg-sky-600 transition">TV Mode</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8">
+        <!-- Admin Panel -->
+        <section id="adminPanel">
+            <div class="max-w-6xl mx-auto flex gap-6">
+                <!-- Promotions Sidebar -->
+                <div class="w-64 flex-shrink-0">
+                    <div class="card-gradient rounded-2xl p-6 shadow-xl h-full">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl font-semibold flex items-center">
+                                <i class="fas fa-bullhorn text-amber-400 mr-2"></i>
+                                Promotions
+                            </h3>
+                            <button id="addPromotionBtn" class="p-2 bg-slate-700 rounded-lg hover:bg-slate-600">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        
+                        <div id="promotionsList" class="space-y-2 max-h-[400px] overflow-y-auto">
+                            <!-- Promotions will be added here -->
+                        </div>
+                        
+                        <!-- Add Promotion Modal -->
+                        <div id="promotionModal" class="hidden fixed inset-0 flex items-center justify-center z-50">
+                            <div class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+                            
+                            <div class="relative z-10 rounded-3xl overflow-hidden modal-animation w-full max-w-md">
+                                <div class="bg-gradient-to-br from-indigo-900 to-purple-900 border-2 border-sky-500">
+                                    <div class="p-6">
+                                        <h3 class="text-2xl font-bold mb-4">Add New Promotion</h3>
+                                        
+                                        <div class="mb-4">
+                                            <label class="block text-slate-300 mb-1">Promotion (Format: "Amount - Prize")</label>
+                                            <input type="text" id="promotionNameInput" 
+                                                class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent transition"
+                                                placeholder="Example: 20000 - iPhone 16">
+                                        </div>
+                                        
+                                        <div class="flex justify-end space-x-3">
+                                            <button id="cancelPromotionBtn" class="px-4 py-2 bg-slate-700 rounded-lg">Cancel</button>
+                                            <button id="savePromotionBtn" class="px-4 py-2 bg-accent rounded-lg">Save</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Main Content Area -->
+                <div class="flex-grow">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                        <!-- Add Earnings Form -->
+                        <div class="card-gradient rounded-2xl p-6 shadow-xl">
+                            <h3 class="text-xl font-semibold mb-4 flex items-center">
+                                <i class="fas fa-money-bill-wave text-green-400 mr-2"></i>
+                                Add Earnings
+                            </h3>
+                            
+                            <form id="earningsForm" class="space-y-4">
+                                <div>
+                                    <label class="block text-slate-300 mb-1">Agent Name</label>
+                                    <input type="text" id="employeeName" 
+                                        class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent transition"
+                                        placeholder="Enter agent name" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-slate-300 mb-1">Amount Earned ($)</label>
+                                    <input type="number" id="amountEarned" 
+                                        class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent transition"
+                                        placeholder="Enter amount" min="1" step="0.01" required>
+                                </div>
+                                
+                                <div class="flex items-center pt-2">
+                                    <button type="submit" 
+                                        class="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 rounded-lg font-medium hover:opacity-90 transition">
+                                        <i class="fas fa-plus mr-2"></i>Add Earnings
+                                    </button>
+                                    
+                                    <button type="button" id="testAnimationBtn"
+                                        class="ml-4 px-4 py-3 bg-gradient-to-r from-purple-500 to-fuchsia-600 rounded-lg font-medium hover:opacity-90 transition">
+                                        Test Celebration
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <!-- Stats Overview -->
+                        <div class="card-gradient rounded-2xl p-6 shadow-xl">
+                            <h3 class="text-xl font-semibold mb-4 flex items-center">
+                                <i class="fas fa-chart-bar text-amber-400 mr-2"></i>
+                                Statistics Overview
+                            </h3>
+                            
+                            <div class="grid grid-cols-2 gap-4 mt-6">
+                                <div class="bg-slate-800 rounded-xl p-4">
+                                    <div id="totalEmployees" class="text-amber-400 text-3xl font-bold mb-1">0</div>
+                                    <div class="text-slate-400">Agents</div>
+                                </div>
+                                
+                                <div class="bg-slate-800 rounded-xl p-4">
+                                    <div id="totalEarnings" class="text-emerald-400 text-3xl font-bold mb-1">$0</div>
+                                    <div class="text-slate-400">Total Earnings</div>
+                                </div>
+                                
+                                <div class="bg-slate-800 rounded-xl p-4">
+                                    <div id="avgEarnings" class="text-rose-400 text-3xl font-bold mb-1">$0</div>
+                                    <div class="text-slate-400">Avg Per Agent</div>
+                                </div>
+                                
+                                <div class="bg-slate-800 rounded-xl p-4">
+                                    <div id="topEarner" class="text-accent text-3xl font-bold mb-1">$0</div>
+                                    <div class="text-slate-400">Top Earner</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Leaderboard Preview -->
+                    <div>
+                        <h2 class="text-2xl font-bold mb-6 text-center">Top Agents</h2>
+                        
+                        <!-- Full Leaderboard Table -->
+                        <div class="card-gradient rounded-2xl p-6 overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table id="adminLeaderboard" class="w-full">
+                                    <thead>
+                                        <tr class="text-left text-slate-400 border-b border-slate-700">
+                                            <th class="pb-3">Rank</th>
+                                            <th class="pb-3">Agent</th>
+                                            <th class="pb-3 text-right">Total Earnings</th>
+                                            <th class="pb-3">Last Earned</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="leaderboardBody">
+                                        <!-- This will be generated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <!-- Celebration Modal -->
+    <div id="celebrationModal" class="fixed inset-0 flex items-center justify-center z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+        
+        <div class="relative z-10 rounded-3xl overflow-hidden modal-animation">
+            <div class="bg-gradient-to-br from-indigo-900 to-purple-900 border-2 border-sky-500 w-[500px] max-w-full">
+                <!-- Modal Header -->
+                <div class="p-6">
+                    <h3 class="text-3xl font-bold text-center mb-4">
+                        <i class="fas fa-trophy text-gold mr-2"></i>
+                        Earnings Achievement!
+                    </h3>
+                    
+                    <div class="flex justify-center mb-6">
+                        <div class="animate-pulse-slow bg-gradient-to-r from-yellow-300 to-gold p-1 rounded-full">
+                            <div class="profile-pic bg-slate-800 rounded-full p-1">
+                                <div class="w-32 h-32 rounded-full bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center text-4xl text-white">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <h2 id="winnerName" class="text-2xl font-bold mb-1">Agent Name</h2>
+                        <p class="text-slate-300 mb-2">has earned</p>
+                        <div id="earnedAmount" class="text-4xl font-bold text-gold">$0</div>
+                    </div>
+                    
+                    <div class="mt-6 flex justify-center">
+                        <button id="closeModal" class="px-6 py-2 bg-gradient-to-r from-red-500 to-rose-600 rounded-lg font-medium">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- TV Mode Display -->
+    <div id="tvMode" class="hidden fixed inset-0 z-50 bg-darkblue">
+        <div class="relative w-full h-full flex items-center justify-center">
+            <div class="tv-screen relative overflow-hidden w-full max-w-5xl h-[80vh] rounded-3xl">
+                <div class="tv-reflect"></div>
+                
+                <!-- TV Celebration Overlay -->
+                <div id="tvCelebration" class="tv-celebration hidden">
+                    <div class="text-center animate-pulse">
+                        <h1 class="text-5xl font-bold text-gold mb-6">
+                            <i class="fas fa-trophy mr-4"></i>
+                            CONGRATULATIONS!
+                            <i class="fas fa-trophy ml-4"></i>
+                        </h1>
+                        
+                        <div class="flex justify-center mb-8">
+                            <div class="animate-pulse-slow bg-gradient-to-r from-yellow-300 to-gold p-2 rounded-full">
+                                <div class="profile-pic bg-slate-800 rounded-full p-2">
+                                    <div class="w-48 h-48 rounded-full bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center text-7xl text-white">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <h2 id="tvWinnerName" class="text-4xl font-bold text-white mb-2">Agent Name</h2>
+                        <p class="text-2xl text-slate-300 mb-4">just earned</p>
+                        <div id="tvEarnedAmount" class="text-6xl font-bold text-gold mb-8">$0</div>
+                    </div>
+                </div>
+
+                <!-- Regular TV Content -->
+                <div id="tvContent" class="p-6 h-full flex flex-col">
+                    <!-- Top 3 Promotions Display -->
+                    <div class="tv-top-promotions">
+                        <div class="prize-card gold">
+                            <div class="text-2xl font-bold text-gold mb-2">1st Prize</div>
+                            <div id="firstPrize" class="text-xl">$20,000 - iPhone 16</div>
+                        </div>
+                        <div class="prize-card silver">
+                            <div class="text-2xl font-bold text-silver mb-2">2nd Prize</div>
+                            <div id="secondPrize" class="text-xl">$15,000 - MacBook Pro</div>
+                        </div>
+                        <div class="prize-card bronze">
+                            <div class="text-2xl font-bold text-bronze mb-2">3rd Prize</div>
+                            <div id="thirdPrize" class="text-xl">$10,000 - iPad Pro</div>
+                        </div>
+                    </div>
+                    
+                    <div class="tv-leaderboard-container">
+                        <table>
+                            <thead>
+                                <tr class="text-left text-slate-400">
+                                    <th>Rank</th>
+                                    <th>Agent</th>
+                                    <th>Amount</th>
+                                    <th>Last Earned</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tvLeaderboardBody">
+                                <!-- Leaderboard items will be filled by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="mt-4 text-center text-xl text-slate-500">
+                        Updated: <span id="lastUpdated">Today, 2:45 PM</span>
+                    </div>
+                </div>
+                
+                <!-- Total Earnings Display -->
+                <div id="totalEarningsDisplay" class="total-earnings-display">
+                    Total: <span id="tvTotalEarnings">$0</span>
+                </div>
+            </div>
+            
+            <button id="closeTv" class="absolute top-4 right-4 px-4 py-2 bg-red-600 rounded-lg font-medium">
+                <i class="fas fa-times mr-1"></i> Exit TV Mode
+            </button>
+        </div>
+    </div>
+
+    <!-- Script -->
+    <script>
+        // JavaScript Leaderboard App
+
+       document.addEventListener('DOMContentLoaded', function() {
+    let employees = JSON.parse(localStorage.getItem('employees')) || [];
+    let promotions = JSON.parse(localStorage.getItem('promotions')) || [
+        "20000 - iPhone 16", 
+        "15000 - MacBook Pro", 
+        "10000 - iPad Pro"
+    ];
+    let currentPromotion = localStorage.getItem('currentPromotion') || "TOP SALES AGENTS";
+
+    if (!employees.length && sessionStorage.getItem('leaderboardBackup')) {
+        employees = JSON.parse(sessionStorage.getItem('leaderboardBackup'));
+    }
+
+    function saveData() {
+        localStorage.setItem('employees', JSON.stringify(employees));
+        localStorage.setItem('promotions', JSON.stringify(promotions));
+        localStorage.setItem('currentPromotion', currentPromotion);
+        sessionStorage.setItem('leaderboardBackup', JSON.stringify(employees));
+    }
+
+    const adminPanel = document.getElementById('adminPanel');
+    const tvMode = document.getElementById('tvMode');
+    const adminBtn = document.getElementById('adminBtn');
+    const tvBtn = document.getElementById('tvBtn');
+    const closeTv = document.getElementById('closeTv');
+    const earningsForm = document.getElementById('earningsForm');
+    const employeeNameInput = document.getElementById('employeeName');
+    const amountEarnedInput = document.getElementById('amountEarned');
+    const testAnimationBtn = document.getElementById('testAnimationBtn');
+    const celebrationModal = document.getElementById('celebrationModal');
+    const closeModal = document.getElementById('closeModal');
+    const winnerName = document.getElementById('winnerName');
+    const earnedAmount = document.getElementById('earnedAmount');
+    const lastUpdated = document.getElementById('lastUpdated');
+    const leaderboardBody = document.getElementById('leaderboardBody');
+    const tvLeaderboardBody = document.getElementById('tvLeaderboardBody');
+    const tvCelebration = document.getElementById('tvCelebration');
+    const tvContent = document.getElementById('tvContent');
+    const tvWinnerName = document.getElementById('tvWinnerName');
+    const tvEarnedAmount = document.getElementById('tvEarnedAmount');
+    const tvTotalEarnings = document.getElementById('tvTotalEarnings');
+    const promotionsList = document.getElementById('promotionsList');
+    const addPromotionBtn = document.getElementById('addPromotionBtn');
+    const promotionModal = document.getElementById('promotionModal');
+    const promotionNameInput = document.getElementById('promotionNameInput');
+    const cancelPromotionBtn = document.getElementById('cancelPromotionBtn');
+    const savePromotionBtn = document.getElementById('savePromotionBtn');
+    const firstPrize = document.getElementById('firstPrize');
+    const secondPrize = document.getElementById('secondPrize');
+    const thirdPrize = document.getElementById('thirdPrize');
+
+    // Initialize app
+    initApp();
+
+    function initApp() {
+        if (!employees.length) {
+            employees = [
+                { name: "Sarah Johnson", earnings: 8150, lastEarned: new Date() },
+                { name: "Mike Brown", earnings: 4790, lastEarned: new Date() },
+                { name: "Jane Cooper", earnings: 11250, lastEarned: new Date() },
+                { name: "Alex Morgan", earnings: 8450, lastEarned: new Date() },
+                { name: "Robert Taylor", earnings: 6200, lastEarned: new Date() },
+                { name: "Emily Davis", earnings: 9300, lastEarned: new Date() },
+                { name: "David Wilson", earnings: 12800, lastEarned: new Date() }
+            ];
+            saveData();
+        }
+
+        setupEventListeners();
+        updateLeaderboard();
+        updatePromotionsList();
+        updateTvPromotions();
+    }
+
+    function setupEventListeners() {
+        adminBtn.addEventListener('click', function() {
+            tvMode.classList.add('hidden');
+            adminPanel.classList.remove('hidden');
+        });
+
+        tvBtn.addEventListener('click', function() {
+            adminPanel.classList.add('hidden');
+            tvMode.classList.remove('hidden');
+            updateTimestamp();
+            updateTvLeaderboard();
+            updateTvTotalEarnings();
+            updateTvPromotions();
+        });
+
+        closeTv.addEventListener('click', function() {
+            tvMode.classList.add('hidden');
+            adminPanel.classList.remove('hidden');
+        });
+
+        closeModal.addEventListener('click', function() {
+            celebrationModal.classList.add('hidden');
+        });
+
+        earningsForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const name = employeeNameInput.value.trim();
+            const amount = parseFloat(amountEarnedInput.value);
+
+            if (name && amount > 0) {
+                addEarnings(name, amount);
+                earningsForm.reset();
+            }
+        });
+
+        testAnimationBtn.addEventListener('click', function() {
+            const names = ['Sarah Johnson', 'Mike Brown', 'Jane Cooper', 'Alex Morgan'];
+            const name = names[Math.floor(Math.random() * names.length)];
+            const amount = Math.floor(Math.random() * 1000) + 500;
+            showCelebration(name, amount);
+            if (!tvMode.classList.contains('hidden')) {
+                showTvCelebration(name, amount);
+            }
+        });
+
+        addPromotionBtn.addEventListener('click', function() {
+            promotionNameInput.value = '';
+            promotionModal.classList.remove('hidden');
+        });
+
+        cancelPromotionBtn.addEventListener('click', function() {
+            promotionModal.classList.add('hidden');
+        });
+
+        savePromotionBtn.addEventListener('click', function() {
+            const promotionName = promotionNameInput.value.trim();
+            if (promotionName) {
+                promotions.push(promotionName);
+                saveData();
+                updatePromotionsList();
+                updateTvPromotions();
+                promotionModal.classList.add('hidden');
+            }
+        });
+
+        // STORAGE EVENT LISTENER - Add celebration trigger for TV mode here
+        window.addEventListener('storage', function(event) {
+            if (event.key === 'employees') {
+                employees = JSON.parse(event.newValue);
+                updateLeaderboard();
+            }
+            if (event.key === 'promotions') {
+                promotions = JSON.parse(event.newValue);
+                updatePromotionsList();
+                updateTvPromotions();
+            }
+            if (event.key === 'currentPromotion') {
+                currentPromotion = event.newValue;
+            }
+            if (event.key === 'latestCelebration') {
+                const data = JSON.parse(event.newValue);
+                if (data && data.name && data.amount) {
+                    if (!tvMode.classList.contains('hidden')) {
+                        showTvCelebration(data.name, data.amount);
+                    }
+                }
+            }
+        });
+
+        setInterval(function() {
+            if (employees.length) {
+                saveData();
+            }
+        }, 300000);
+    }
+
+    function updateTvPromotions() {
+        if (promotions.length >= 3) {
+            firstPrize.textContent = formatPromotion(promotions[0]);
+            secondPrize.textContent = formatPromotion(promotions[1]);
+            thirdPrize.textContent = formatPromotion(promotions[2]);
+        }
+    }
+
+    function formatPromotion(promo) {
+        const parts = promo.split(' - ');
+        if (parts.length === 2) {
+            const amount = parseFloat(parts[0]);
+            if (!isNaN(amount)) {
+                return formatCurrency(amount) + ' - ' + parts[1];
+            }
+        }
+        return promo;
+    }
+
+    function updatePromotionsList() {
+        promotionsList.innerHTML = '';
+        promotions.forEach(promo => {
+            const div = document.createElement('div');
+            div.className = `promotion-item p-3 rounded-lg ${promo === currentPromotion ? 'active' : ''}`;
+            div.textContent = formatPromotion(promo);
+            div.addEventListener('click', function() {
+                currentPromotion = promo;
+                saveData();
+                updatePromotionsList();
+            });
+            promotionsList.appendChild(div);
+        });
+    }
+
+    function addEarnings(name, amount) {
+        const existingEmp = employees.find(emp => emp.name.toLowerCase() === name.toLowerCase());
+
+        if (existingEmp) {
+            existingEmp.earnings += amount;
+            existingEmp.lastEarned = new Date();
+        } else {
+            employees.push({ name: name, earnings: amount, lastEarned: new Date() });
+        }
+
+        saveData();
+        updateLeaderboard();
+        showCelebration(name, amount);
+
+        // Notify TV mode to show celebration too
+        localStorage.setItem('latestCelebration', JSON.stringify({ name, amount, timestamp: Date.now() }));
+    }
+
+    function showTvCelebration(name, amount) {
+        tvWinnerName.textContent = name;
+        tvEarnedAmount.textContent = formatCurrency(amount);
+
+        tvContent.classList.add('hidden');
+        tvCelebration.classList.remove('hidden');
+
+        createConfetti(tvCelebration);
+
+        setTimeout(function() {
+            tvCelebration.classList.add('hidden');
+            tvContent.classList.remove('hidden');
+            updateTvLeaderboard();
+        }, 5000);
+    }
+
+    function createConfetti(container) {
+        for (let i = 0; i < 100; i++) {
+            setTimeout(function() {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.backgroundColor = 'hsl(' + (Math.random() * 360) + ', 90%, 70%)';
+                container.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 4000);
+            }, i * 50);
+        }
+    }
+
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: 'USD',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(amount);
+    }
+
+    function formatDate(date) {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        if (date >= today) {
+            return 'Today, ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        } else if (date >= yesterday) {
+            return 'Yesterday, ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        } else {
+            return date.toLocaleDateString([], {month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit'});
+        }
+    }
+
+    function updateTimestamp() {
+        const now = new Date();
+        let hours = now.getHours();
+        let minutes = now.getMinutes().toString().padStart(2, '0');
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+        lastUpdated.textContent = 'Today, ' + hours + ':' + minutes + ' ' + ampm;
+    }
+
+    function showCelebration(name, amount) {
+        winnerName.textContent = name;
+        earnedAmount.textContent = formatCurrency(amount);
+        celebrationModal.classList.remove('hidden');
+        createConfetti(celebrationModal);
+        setTimeout(() => {
+            celebrationModal.classList.add('hidden');
+        }, 3000);
+    }
+
+    function getTotalEarnings() {
+        return employees.reduce((total, emp) => total + emp.earnings, 0);
+    }
+
+    function getAverageEarnings() {
+        return employees.length ? getTotalEarnings() / employees.length : 0;
+    }
+
+    function sortEmployees() {
+        employees.sort((a, b) => b.earnings - a.earnings);
+    }
+
+    function updateStats() {
+        document.getElementById('totalEmployees').textContent = employees.length;
+        document.getElementById('totalEarnings').textContent = formatCurrency(getTotalEarnings());
+        document.getElementById('avgEarnings').textContent = formatCurrency(getAverageEarnings());
+        document.getElementById('topEarner').textContent = employees.length ? formatCurrency(employees[0].earnings) : '$0';
+    }
+
+    function updateTvTotalEarnings() {
+        tvTotalEarnings.textContent = formatCurrency(getTotalEarnings());
+    }
+
+    function updateLeaderboard() {
+        sortEmployees();
+        leaderboardBody.innerHTML = '';
+        employees.forEach((emp, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${emp.name}</td>
+                <td class="text-right">${formatCurrency(emp.earnings)}</td>
+                <td>${formatDate(new Date(emp.lastEarned))}</td>
+            `;
+            leaderboardBody.appendChild(tr);
+        });
+        updateStats();
+    }
+
+    function updateTvLeaderboard() {
+        sortEmployees();
+        tvLeaderboardBody.innerHTML = '';
+        employees.forEach((emp, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${emp.name}</td>
+                <td>${formatCurrency(emp.earnings)}</td>
+                <td>${formatDate(new Date(emp.lastEarned))}</td>
+            `;
+            tvLeaderboardBody.appendChild(tr);
+        });
+        updateTvTotalEarnings();
+    }
+});
+
+
+    </script>
+</body>
+</html>
